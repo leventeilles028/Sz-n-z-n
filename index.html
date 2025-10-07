@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<title>Színözön</title>
+<style>
+body { font-family: Arial, sans-serif; text-align: center; background: #f0f0f0; }
+h1 { color: #333; }
+.colors { margin: 10px; }
+.color-btn { width: 50px; height: 50px; margin: 5px; border: none; cursor: pointer; border-radius: 5px; }
+.guess { margin: 10px 0; }
+.feedback { margin: 5px; font-weight: bold; }
+#board { margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div>
+<p>Válassz 4 színt, majd nyomd meg a "Tipp" gombot!</p>
+<div class="colors">
+<button class="color-btn" style="background:red;" onclick="addColor('red')"></button>
+<button class="color-btn" style="background:blue;" onclick="addColor('blue')"></button>
+<button class="color-btn" style="background:green;" onclick="addColor('green')"></button>
+<button class="color-btn" style="background:yellow;" onclick="addColor('yellow')"></button>
+<button class="color-btn" style="background:orange;" onclick="addColor('orange')"></button>
+<button class="color-btn" style="background:purple;" onclick="addColor('purple')"></button>
+</div>
+<div class="guess" id="currentGuess"></div>
+<button onclick="checkGuess()">Tipp</button>
+</div>
+
+<div id="board"></div>
+
+<script>
+const colors = ['red','blue','green','yellow','orange','purple'];
+let secretCode = [];
+let currentGuess = [];
+
+function generateCode() {
+secretCode = [];
+for(let i=0; i<4; i++){
+const rand = Math.floor(Math.random()*colors.length);
+secretCode.push(colors[rand]);
+}
+console.log("Titkos kód:", secretCode); // teszteléshez
+}
+
+function addColor(color){
+if(currentGuess.length < 4){
+currentGuess.push(color);
+document.getElementById('currentGuess').innerHTML = currentGuess.map(c => `<span style="display:inline-block;width:30px;height:30px;background:${c};margin:2px;"></span>`).join('');
+}
+}
+
+function checkGuess(){
+if(currentGuess.length !== 4){ alert("Válassz 4 színt!"); return; }
+
+let correctPosition = 0;
+let correctColor = 0;
+
+let tempSecret = secretCode.slice();
+let tempGuess = currentGuess.slice();
+
+// Ellenőrizzük a pontos helyes színeket
+for(let i=0; i<4; i++){
+if(tempGuess[i] === tempSecret[i]){
+correctPosition++;
+tempSecret[i] = null;
+tempGuess[i] = null;
+}
+}
+
+// Ellenőrizzük a jó színt, rossz helyen
+for(let i=0; i<4; i++){
+if(tempGuess[i] && tempSecret.includes(tempGuess[i])){
+correctColor++;
+tempSecret[tempSecret.indexOf(tempGuess[i])] = null;
+}
+}
+
+// Kirakjuk a tippet a táblára
+const board = document.getElementById('board');
+const guessDiv = document.createElement('div');
+guessDiv.innerHTML = `Tipp: ${currentGuess.map(c => `<span style="display:inline-block;width:20px;height:20px;background:${c};margin:2px;"></span>`).join('')} &nbsp; | Jó helyen: ${correctPosition}, Jó szín: ${correctColor}`;
+board.prepend(guessDiv);
+
+// Ellenőrizzük a nyerést
+if(correctPosition === 4){
+alert("Gratulálok! Kitaláltad a kódot!");
+generateCode();
+board.innerHTML = '';
+}
+
+currentGuess = [];
+document.getElementById('currentGuess').innerHTML = '';
+}
+
+generateCode();
+</script>
+</body>
+</html>
