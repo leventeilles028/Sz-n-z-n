@@ -2,100 +2,240 @@
 <html lang="hu">
 <head>
 <meta charset="UTF-8">
-<title>Színözön</title>
+<title>Színözön-játék</title>
 <style>
-body { font-family: Arial, sans-serif; text-align: center; background: #f0f0f0; }
-h1 { color: #333; }
-.colors { margin: 10px; }
-.color-btn { width: 50px; height: 50px; margin: 5px; border: none; cursor: pointer; border-radius: 5px; }
-.guess { margin: 10px 0; }
-.feedback { margin: 5px; font-weight: bold; }
-#board { margin-top: 20px; }
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background: linear-gradient(180deg, #b3e5fc, #81d4fa, #4fc3f7);
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+}
+h1 {
+  color: #004d80;
+  margin-top: 20px;
+  text-shadow: 1px 1px 3px #fff;
+}
+.colors {
+  margin: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.color-btn {
+  width: 50px;
+  height: 50px;
+  margin: 5px;
+  border: none;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: transform 0.2s;
+}
+.color-btn:hover {
+  transform: scale(1.1);
+}
+.guess {
+  margin: 10px 0;
+}
+#board {
+  margin-top: 20px;
+}
+#board div {
+  background: rgba(255,255,255,0.8);
+  border-radius: 10px;
+  padding: 8px;
+  margin: 6px auto;
+  width: 270px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+#currentGuess span {
+  transition: transform 0.2s ease;
+}
+#currentGuess span:hover {
+  transform: scale(1.2);
+}
+select, button {
+  padding: 8px 12px;
+  margin: 5px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  background: #0288d1;
+  color: white;
+  font-weight: bold;
+}
+select:hover, button:hover {
+  background: #0277bd;
+}
+#info {
+  font-size: 18px;
+  color: #01579b;
+  margin-top: 10px;
+}
 </style>
 </head>
 <body>
+<h1>Színözön</h1>
 
 <div>
-<p>Válassz 4 színt, majd nyomd meg a "Tipp" gombot!</p>
-<div class="colors">
-<button class="color-btn" style="background:red;" onclick="addColor('red')"></button>
-<button class="color-btn" style="background:blue;" onclick="addColor('blue')"></button>
-<button class="color-btn" style="background:green;" onclick="addColor('green')"></button>
-<button class="color-btn" style="background:yellow;" onclick="addColor('yellow')"></button>
-<button class="color-btn" style="background:orange;" onclick="addColor('orange')"></button>
-<button class="color-btn" style="background:purple;" onclick="addColor('purple')"></button>
-</div>
-<div class="guess" id="currentGuess"></div>
-<button onclick="checkGuess()">Tipp</button>
+  <p>Nehézségi szint:</p>
+  <select id="difficulty" onchange="setDifficulty()">
+    <option value="easy">Könnyű(2-es szint)</option>
+    <option value="medium">Közepes</option>
+    <option value="hard">Nehéz</option>
+  </select>
 </div>
 
+<div>
+  <p>Válassz 4 színt majd a "Tipp" gombot nyomogatva tippeljel!</p>
+  <div class="colors" id="colorButtons"></div>
+  <div class="guess" id="currentGuess"></div>
+  <button onclick="checkGuess()">Tipp</button>
+  <button onclick="undoColor()">Visszavon</button>
+</div>
+
+<div id="info"></div>
 <div id="board"></div>
 
 <script>
-const colors = ['red','blue','green','yellow','orange','purple'];
+let colors = ['red','blue','green','yellow','orange','purple'];
 let secretCode = [];
 let currentGuess = [];
+let attempts = 0;
+let maxAttempts = 8;
 
 function generateCode() {
-secretCode = [];
-for(let i=0; i<4; i++){
-const rand = Math.floor(Math.random()*colors.length);
-secretCode.push(colors[rand]);
+  secretCode = [];
+  for(let i=0; i<4; i++){
+    const rand = Math.floor(Math.random()*colors.length);
+    secretCode.push(colors[rand]);
+  }
+  console.log("Titkos kód:", secretCode); 
+  updateInfo();
 }
-console.log("Titkos kód:", secretCode); // teszteléshez
+
+function renderColorButtons(){
+  const container = document.getElementById('colorButtons');
+  container.innerHTML = '';
+  colors.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'color-btn';
+    btn.style.background = c;
+    btn.onclick = () => addColor(c);
+    container.appendChild(btn);
+  });
 }
 
 function addColor(color){
-if(currentGuess.length < 4){
-currentGuess.push(color);
-document.getElementById('currentGuess').innerHTML = currentGuess.map(c => `<span style="display:inline-block;width:30px;height:30px;background:${c};margin:2px;"></span>`).join('');
+  if(currentGuess.length < 4){
+    currentGuess.push(color);
+    updateCurrentGuess();
+  }
 }
+
+function undoColor(){
+  currentGuess.pop();
+  updateCurrentGuess();
+}
+
+function updateCurrentGuess(){
+  document.getElementById('currentGuess').innerHTML = currentGuess
+    .map(c => `<span style="display:inline-block;width:30px;height:30px;background:${c};margin:2px;border-radius:5px;"></span>`)
+    .join('');
 }
 
 function checkGuess(){
-if(currentGuess.length !== 4){ alert("Válassz 4 színt!"); return; }
+  if(currentGuess.length !== 4){ alert("Válassz 4 színt!"); return; }
 
-let correctPosition = 0;
-let correctColor = 0;
+  attempts++;
 
-let tempSecret = secretCode.slice();
-let tempGuess = currentGuess.slice();
+  let correctPosition = 0;
+  let correctColor = 0;
 
-// Ellenőrizzük a pontos helyes színeket
-for(let i=0; i<4; i++){
-if(tempGuess[i] === tempSecret[i]){
-correctPosition++;
-tempSecret[i] = null;
-tempGuess[i] = null;
+  let tempSecret = secretCode.slice();
+  let tempGuess = currentGuess.slice();
+
+  for(let i=0; i<4; i++){
+    if(tempGuess[i] === tempSecret[i]){
+      correctPosition++;
+      tempSecret[i] = null;
+      tempGuess[i] = null;
+    }
+  }
+
+  for(let i=0; i<4; i++){
+    if(tempGuess[i] && tempSecret.includes(tempGuess[i])){
+      correctColor++;
+      tempSecret[tempSecret.indexOf(tempGuess[i])] = null;
+    }
+  }
+
+  const board = document.getElementById('board');
+  const guessDiv = document.createElement('div');
+  const feedback = Array(correctPosition).fill('⚫').concat(Array(correctColor).fill('⚪')).join(' ');
+  guessDiv.innerHTML = `Tipp: ${currentGuess.map(c => `<span style="display:inline-block;width:20px;height:20px;background:${c};margin:2px;border-radius:3px;"></span>`).join('')} &nbsp; ${feedback}`;
+  board.prepend(guessDiv);
+
+  if(correctPosition === 4){
+    alert(`Gratulálok! ${attempts}. próbálkozásra kitaláltad a kódot! De most azt hiszed menő vagy?`);
+    resetGame();
+    return;
+  }
+
+  if(attempts >= maxAttempts){
+    alert(`Vesztettél! Elfogyott a ${maxAttempts} próbálkozás.\nA helyes kód: ${secretCode.join(', ')}`);
+    showSecretCode();
+    resetGame();
+    return;
+  }
+
+  currentGuess = [];
+  updateCurrentGuess();
+  updateInfo();
 }
+
+function showSecretCode(){
+  document.body.insertAdjacentHTML('beforeend', `
+  <div id="reveal" style="margin-top:10px;">
+    <p>A helyes kód:</p>
+    ${secretCode.map(c => `<span style="display:inline-block;width:30px;height:30px;background:${c};margin:3px;border-radius:5px;"></span>`).join('')}
+  </div>
+  `);
 }
 
-// Ellenőrizzük a jó színt, rossz helyen
-for(let i=0; i<4; i++){
-if(tempGuess[i] && tempSecret.includes(tempGuess[i])){
-correctColor++;
-tempSecret[tempSecret.indexOf(tempGuess[i])] = null;
-}
-}
-
-// Kirakjuk a tippet a táblára
-const board = document.getElementById('board');
-const guessDiv = document.createElement('div');
-guessDiv.innerHTML = `Tipp: ${currentGuess.map(c => `<span style="display:inline-block;width:20px;height:20px;background:${c};margin:2px;"></span>`).join('')} &nbsp; | Jó helyen: ${correctPosition}, Jó szín: ${correctColor}`;
-board.prepend(guessDiv);
-
-// Ellenőrizzük a nyerést
-if(correctPosition === 4){
-alert("Gratulálok! Kitaláltad a kódot!");
-generateCode();
-board.innerHTML = '';
+function resetGame(){
+  generateCode();
+  document.getElementById('board').innerHTML = '';
+  attempts = 0;
+  currentGuess = [];
+  updateCurrentGuess();
+  updateInfo();
+  const reveal = document.getElementById('reveal');
+  if(reveal) reveal.remove();
 }
 
-currentGuess = [];
-document.getElementById('currentGuess').innerHTML = '';
+function updateInfo(){
+  document.getElementById('info').innerText = `Próbálkozás: ${attempts} / ${maxAttempts}`;
 }
 
-generateCode();
+function setDifficulty(){
+  const level = document.getElementById('difficulty').value;
+  if(level === 'easy'){
+    colors = ['red','blue','green','yellow','orange','purple'];
+    maxAttempts = 8;
+  } else if(level === 'medium'){
+    colors = ['red','blue','green','yellow','orange','purple','brown','pink'];
+    maxAttempts = 10;
+  } else {
+    colors = ['red','blue','green','yellow','orange','purple','brown','pink','cyan','lime','teal','magenta','navy','black','white','gold'];
+    maxAttempts = 12;
+  }
+  renderColorButtons();
+  resetGame();
+}
+
+setDifficulty(); 
 </script>
 </body>
 </html>
